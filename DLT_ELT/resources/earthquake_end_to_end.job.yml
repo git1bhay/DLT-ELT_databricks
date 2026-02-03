@@ -1,0 +1,30 @@
+resources:
+  jobs:
+    DLT_ELT_catatlog_earthquake_data:
+      name: DLT_ELT_catatlog_earthquake_data
+      tasks:
+        - task_key: earthquake_data_job
+          notebook_task:
+            notebook_path: ../src/notebooks/fetchData_bronze.ipynb
+            base_parameters:
+              catalog_name: ${var.catalog}
+            source: WORKSPACE
+        - task_key: bronze_to_silver_earthquake
+          depends_on:
+            - task_key: earthquake_data_job
+          pipeline_task:
+            pipeline_id: ${resources.pipelines.bronze_to_silver_etl.id}
+            full_refresh: false
+        - task_key: earthquake_dashboard
+          depends_on:
+            - task_key: bronze_to_silver_earthquake
+          dashboard_task:
+            subscription: {}
+            warehouse_id: b610c82e2bf97dc0
+            dashboard_id: ${resources.dashboards.earthquake_monitor.id}
+      queue:
+        enabled: true
+      parameters:
+        - name: catalog_name
+          default: ${var.catalog}
+      performance_target: PERFORMANCE_OPTIMIZED
